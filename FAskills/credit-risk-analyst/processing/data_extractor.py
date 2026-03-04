@@ -446,10 +446,10 @@ def extract_company_data(
     cash_flows: List[Dict[str, Any]],
     metrics: Dict[str, Any],
     price_data: Dict[str, Any],
-    holdings_by_investor: Dict[str, List[Dict[str, Any]]] = None,
-    insider_trades: List[Dict[str, Any]] = None,
-    analyst_estimates: List[Dict[str, Any]] = None,
-    company_facts: Dict[str, Any] = None,
+    holdings_by_investor: Optional[Dict[str, List[Dict[str, Any]]]] = None,
+    insider_trades: Optional[List[Dict[str, Any]]] = None,
+    analyst_estimates: Optional[List[Dict[str, Any]]] = None,
+    company_facts: Optional[Dict[str, Any]] = None,
 ) -> CompanyData:
     """
     Extract all data for a company from raw API responses.
@@ -490,12 +490,12 @@ def extract_company_data(
 
         if period_type == 'quarterly' and quarter:
             if key not in quarterly_periods:
-                quarterly_periods[key] = {'income': inc, 'balance': None, 'cashflow': None}
+                quarterly_periods[key] = {'income': inc, 'balance': {}, 'cashflow': {}}
             else:
                 quarterly_periods[key]['income'] = inc
         else:
             if key not in annual_periods:
-                annual_periods[key] = {'income': inc, 'balance': None, 'cashflow': None}
+                annual_periods[key] = {'income': inc, 'balance': {}, 'cashflow': {}}
             else:
                 annual_periods[key]['income'] = inc
 
@@ -509,7 +509,7 @@ def extract_company_data(
         if key in target:
             target[key]['balance'] = bal
         else:
-            target[key] = {'income': {}, 'balance': bal, 'cashflow': None}
+            target[key] = {'income': {}, 'balance': bal, 'cashflow': {}}
 
     for cf in cash_flows:
         period_type = cf.get('period', 'annual')
@@ -575,16 +575,19 @@ def extract_company_data(
                 company.eps_estimates[period] = eps
 
     # Calculate data completeness
-    total_fields = 0
-    filled_fields = 0
     if company.financials_annual:
         latest = company.financials_annual[0]
-        for field_name in ['revenue', 'net_income', 'total_assets', 'operating_cash_flow']:
-            total_fields += 1
-            if getattr(latest, field_name, 0) != 0:
-                filled_fields += 1
-
-    company.data_completeness = filled_fields / total_fields if total_fields > 0 else 0
+        fields = [
+            latest.revenue,
+            latest.net_income,
+            latest.total_assets,
+            latest.operating_cash_flow
+        ]
+        total_fields = len(fields)
+        filled_fields = sum(1 for val in fields if val != 0)
+        company.data_completeness = float(filled_fields) / float(total_fields) if total_fields > 0 else 0.0
+    else:
+        company.data_completeness = 0.0
 
     return company
 
