@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c \"from data.price_data import get_price_data; print\\('price_data import OK'\\)\")",
+      "Bash(python -c \"import scipy; print\\('scipy version:', scipy.__version__\\)\")"
+    ]
+  }
+}
